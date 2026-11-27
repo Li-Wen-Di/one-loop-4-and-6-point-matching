@@ -4,7 +4,7 @@ import sympy as s
 from contract_offshell_amplitudes import BASE,GRAM,parse_scalar
 from run_regions import DEST,mh,ml
 
-lam0,lam1,lam2,c4,cd,c6,L,r=s.symbols('lam0 lam1 lam2 c4 cd c6 L r')
+lam0,lam1,lam2,kaph,lamh,c4,cd,c6,L,r=s.symbols('lam0 lam1 lam2 kaph lamh c4 cd c6 L r')
 ss,tt,uu,v1,v2,v3=s.symbols('s t u v1 v2 v3')
 invariants={GRAM[0,0]:v1,GRAM[1,1]:v2,GRAM[2,2]:v3,
             GRAM[0,1]:(ss-v1-v2)/2,GRAM[0,2]:(v1+v3-tt)/2,GRAM[1,2]:(v2+v3-uu)/2}
@@ -27,7 +27,7 @@ def main():
             selected=[row for row in rows if row['diagram_id'] in group['diagram_ids']]
             classes[group['id']+region]=dict(count=len(selected),diagram_ids=group['diagram_ids'],
                 **{part:str(simplify(sum(parse_scalar(row[part]) for row in selected))) for part in ['pole','finite']})
-    tree={c4:lam0-3*lam1**2,cd:4*lam1**2,c6:45*lam1**2*lam2}
+    tree={c4:lam0-3*lam1**2,cd:4*lam1**2,c6:45*lam1**2*lam2-15*lam1**3*kaph}
     residuals={}
     for part in ['pole','finite']:
         difference=simplify(totals['UVSoft'][part]-totals['EFTEFT'][part].subs(tree))

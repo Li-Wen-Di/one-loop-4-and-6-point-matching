@@ -56,7 +56,9 @@ def main():
         (OUT/name).unlink(missing_ok=True)
     assembled_path = OUT/'feamgen-assembled.json'
     data = json.loads(assembled_path.read_text())
-    script = ['Off Statistics;', 'Symbols gc1,gc2,gc3;',
+    names = sorted({name.replace('_', '') for model in data['models']
+                    for name in model['couplings']})
+    script = ['Off Statistics;', 'Symbols ' + ','.join(names) + ';',
               'Vectors K1,K2,K3,K4,q1,v;', 'Indices mu;',
               'AutoDeclare Index muv;', 'CFunctions FV;']
     keyed = []
@@ -64,8 +66,7 @@ def main():
         for d in model['diagrams']:
             key = f'N{mi}g{d["diagram_id"]}'
             numerator = d['weighted_numerator_ufo'].replace('im', 'i_')
-            for i in range(1, 4):
-                numerator = numerator.replace(f'gc_{i}', f'gc{i}')
+            numerator = re.sub(r'\bgc_(\d+)\b', r'gc\1', numerator)
             script.append(f'Local {key} = {numerator};')
             keyed.append((key, model, d))
     script += ['id FV(v?,mu?)=v(mu);', '.sort', 'id K4=K1+K2-K3;', '.sort']
@@ -104,7 +105,7 @@ def main():
     # An immediately usable FORM integrand file. D(momentum,mass,power)
     # is a scalar propagator WITHOUT i. Retain +i0 when integrating.
     lines = ['* iM = integral_q of the following integrands; scale factors external.',
-             'Symbols mh,ml,lam0,lam1,lam2,c4,cd,c6;',
+             'Symbols mh,ml,lam0,lam1,lam2,kaph,lamh,c4,cd,c6;',
              'Vectors K1,K2,K3,q1;', 'CFunctions D;']
     for key, _, d in keyed:
         factors = []

@@ -12,6 +12,6 @@ Do[
   {name,names}];
 uv=Get[FileNameJoin[{dir,"uvsoft.wl"}]];
 eft=Get[FileNameJoin[{dir,"eft_one_loop.wl"}]];
-Do[If[!TrueQ[FullSimplify[uv[key]-(eft[key]/.{c4->lam0-3 lam1^2,cd->4 lam1^2,c6->45 lam1^2 lam2})]==0],
+Do[If[!TrueQ[FullSimplify[uv[key]-(eft[key]/.{c4->lam0-3 lam1^2,cd->4 lam1^2,c6->45 lam1^2 lam2-15 lam1^3 kaph})]==0],
   Print["Exported soft equality failed: ",key];Exit[1]],{key,{"pole","finite"}}];
 Print["Wolfram Get / internal reference equivalence and exported soft equality PASS"];

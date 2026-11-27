@@ -33,7 +33,7 @@ def main():
     shared=dict(schema=1,run_id=os.environ['APPENDIXA_RUN_ID'],normalization='M/h; h=1/(16*pi^2); amplitude=h*(pole/epsilon+finite)',
         dimension='d=4-2*epsilon',precision='Through Q^2/M^2; full soft light-mass and momentum dependence',
         symbols={'mh':'M (heavy mass)','ml':'m_L (light mass)','mu':'MSbar scale','L':'log(mh^2/mu^2)',
-                 'lam0':'lambda_0','lam1':'lambda_1','lam2':'lambda_2','c4':'C_4,G^(0)','cd':'C_D,G^(0)','c6':'C_6,G^(0)',
+                 'lam0':'lambda_0','lam1':'lambda_1/M','lam2':'lambda_2','kaph':'kappa_H/M','lamh':'lambda_H','c4':'C_4,G^(0)','cd':'C_D,G^(0)','c6':'C_6,G^(0)',
                  's':'(p1+p2)^2','t':'(p1+p3)^2','u':'(p1+p4)^2','DiscB':'Package-X X`DiscB, with its +i0 convention'},
         expression_syntax='Amplitude and residual fields are Wolfram Language symbolic expressions',
         input_sha256=provenance,integrated_sha256=verdict['integrated_sha256'])
@@ -43,7 +43,7 @@ def main():
         output[name]['wolfram_expressions']={p:wolfram_expr(output[name][p]) for p in ['pole','finite']}
     residuals=verdict['residuals']
     output['soft_equality']=dict(shared,status='PASS',pole_residual=residuals['pole'],finite_residual=residuals['finite'],
-        tree_matching={'c4':'lam0-3*lam1**2','cd':'4*lam1**2','c6':'45*lam1**2*lam2'},
+        tree_matching={'c4':'lam0-3*lam1**2','cd':'4*lam1**2','c6':'45*lam1**2*lam2-15*lam1**3*kaph'},
         tree_two_point='Z_G^(0)=1, (m_G^2)^(0)=ml^2, C_Box,G^(0)=0',
         wolfram_expressions={p+'_residual':wolfram_expr(residuals[p]) for p in ['pole','finite']})
     target=BASE/'published';target.mkdir()

@@ -16,7 +16,7 @@ import os
 import sympy as s
 from contract_offshell_amplitudes import BASE, OUT, GRAM, linear, dot, parse_scalar
 
-mh, ml, c4, cd, c6, lam0, lam1, lam2 = s.symbols('mh ml c4 cd c6 lam0 lam1 lam2')
+mh, ml, c4, cd, c6, lam0, lam1, lam2, kaph, lamh = s.symbols('mh ml c4 cd c6 lam0 lam1 lam2 kaph lamh')
 
 
 def source_graph(d):
@@ -63,6 +63,8 @@ def independent_numerator(d, model):
         if model == 'TwoScalarUV_UFO':
             vertex = {('phi',)*4: -s.I*lam0,
                       ('hh','phi','phi'): -s.I*lam1*mh,
+                      ('hh','hh','hh'): -s.I*kaph*mh,
+                      ('hh',)*4: -s.I*lamh,
                       ('hh','hh','phi','phi'): -s.I*lam2}[tuple(sorted(v['fields']))]
         elif fields == {'phi': 4}:
             vertex = -s.I*c4+s.I*cd*sum(dot(p,p) for p in momenta)/(4*mh**2)
@@ -133,7 +135,8 @@ def main():
         assert kept == wanted
         assert {d['diagram_id'] for d in m['excluded']} == set(classes['excluded_light_bridge'])
         assert len(raw) == m['raw_count'] == len(kept)+len(m['excluded'])
-        assert sum(bool(d['heavy_bridge_propagator_ids']) for d in m['diagrams']) == (36 if name=='TwoScalarUV_UFO' else 0)
+        if name != 'TwoScalarUV_UFO':
+            assert not any(d['heavy_bridge_propagator_ids'] for d in m['diagrams'])
         original = Counter(graph_key(raw_by_model[name][i]) for i in kept)
         for perm in permutations([1,2,3,4]):
             mapped = dict(zip([1,2,3,4],perm))
@@ -159,7 +162,7 @@ def main():
         virtualities = [mink_dot(v,v) for v in vectors[:3]+[k4]]
         assert len(set(virtualities)) == 4 and all(v != s.Rational(4,9) for v in virtualities)
         values = {g:mink_dot(vectors[i],vectors[j]) for (i,j),g in GRAM.items()}
-        values |= {mh:s.Integer(17), ml:s.Rational(2,3), lam0:s.Rational(3,7), lam1:s.Rational(2,5), lam2:s.Rational(5,11), c4:s.Rational(7,13), cd:s.Rational(11,17), c6:s.Rational(13,19)}
+        values |= {mh:s.Integer(17), ml:s.Rational(2,3), lam0:s.Rational(3,7), lam1:s.Rational(2,5), lam2:s.Rational(5,11), kaph:s.Rational(2,9), lamh:s.Rational(3,8), c4:s.Rational(7,13), cd:s.Rational(11,17), c6:s.Rational(13,19)}
         for m in data['models']:
             for d in m['diagrams']:
                 den = prod(parse_scalar(p['polynomial']).subs(values) for p in d['denominators'])

@@ -8,12 +8,13 @@ $$
 \begin{aligned}
 \mathcal L_{\mathrm{UV}}={}&\frac12(\partial\phi)^2-\frac12m_L^2\phi^2
 +\frac12(\partial H)^2-\frac12M^2H^2\\
-&-\frac{\lambda_0}{4!}\phi^4-\frac{\lambda_1M}{2}H\phi^2
--\frac{\lambda_2}{4}H^2\phi^2.
+&-\frac{\lambda_0}{4!}\phi^4-\frac{\lambda_1}{2}H\phi^2
+-\frac{\lambda_2}{4}H^2\phi^2\\
+&-\frac{\kappa_H}{3!}H^3-\frac{\lambda_H}{4!}H^4+\mathcal L_{\mathrm{UV}}^{\mathrm{ct}}.
 \end{aligned}
 $$
 
-Here $m_L^2,|p_i\cdot p_j|\ll M^2$. The couplings $\lambda_0,\lambda_1,\lambda_2$ are dimensionless in four dimensions, and $\lambda_1$ is held fixed in the low-energy expansion.
+Here $m_L^2,|p_i\cdot p_j|\ll M^2$. The cubic couplings $\lambda_1$ and $\kappa_H$ have mass dimension one. The program uses `lam1` $=\lambda_1/M$ and `kaph` $=\kappa_H/M$, held fixed in the low-energy expansion, and `lamh` $=\lambda_H$. The UV counterterms include a term linear in $H$ that cancels the divergence of the heavy-field one-point function. The model source defines this term separately, and the UFO supplies the tree-level vertices for the regulated one-loop calculation.
 
 The EFT is defined in a Green basis retaining equation-of-motion redundant operators; the calculation precedes finite field normalization and equation-of-motion reduction:
 
@@ -26,7 +27,7 @@ $$
 \end{aligned}
 $$
 
-The inputs are the two fixed UV/EFT UFO models supplied with the package. Their Lagrangians agree with `models/UV.fr` and `models/EFT.fr`, respectively. Normal execution reads the bundled UFOs and does not require FeynRules. Users may load the `.fr` files in their own FeynRules installation and regenerate the UFOs with `WriteUFO`. The supplied UFOs use Python 3 relative imports; the EFT `.fr` uses the integration-by-parts form of the derivative operator and tree-level two-point inputs. Changing a model also requires regenerating its UFO and adapting the project checks and input hashes.
+The inputs are the two fixed UV/EFT UFO models supplied with the package. Their Lagrangians agree with `models/UV.fr` and `models/EFT.fr`, respectively. Normal execution reads the bundled UFOs and does not require FeynRules. Users may load the `.fr` files in their own FeynRules installation and regenerate the UFOs with `WriteUFO`. If you regenerate the UFOs with FeynRules 2.3.49, update the generated Python 2 syntax and intra-package imports for Python 3 compatibility before running this package. The supplied UFOs use Python 3 relative imports; the EFT `.fr` uses the integration-by-parts form of the derivative operator and tree-level two-point inputs. Changing a model also requires regenerating its UFO and adapting the project checks and input hashes.
 
 The off-shell adapter in `src/` calls FeAmGen's graph conversion and amplitude assembly while skipping its on-shell kinematic-relation stage; a standard on-shell export cannot replace this input.
 
@@ -198,15 +199,15 @@ The decision substitutes the following tree-level matching coefficients into the
 $$
 \begin{gathered}
 Z_G^{(0)}=1,\qquad (m_G^2)^{(0)}=m_L^2,\qquad C_{\Box,G}^{(0)}=0,\\
-C_{4,G}^{(0)}=\lambda_0-3\lambda_1^2,\qquad
-C_{D,G}^{(0)}=4\lambda_1^2,\qquad
-C_{6,G}^{(0)}=45\lambda_1^2\lambda_2.
+C_{4,G}^{(0)}=\lambda_0-3\lambda_1^2/M^2,\qquad
+C_{D,G}^{(0)}=4\lambda_1^2/M^2,\qquad
+C_{6,G}^{(0)}=45\lambda_1^2\lambda_2/M^2-15\lambda_1^3\kappa_H/M^4.
 \end{gathered}
 $$
 
 `PASS` is written only when both symbolic residuals simplify to zero. A nonzero residual is retained and yields `FAIL`. An unresolved or incomplete calculation must not be marked as passed.
 
-Program symbols `mh`, `ml`, `lam0`, `lam1`, `lam2`, `c4`, `cd`, and `c6` mean $M$, $m_L$, $\lambda_0$, $\lambda_1$, $\lambda_2$, $C_{4,G}^{(0)}$, $C_{D,G}^{(0)}$, and $C_{6,G}^{(0)}$. Also, `L` means $\ln(M^2/\mu^2)$ and `s`, `t`, `u` are the all-incoming Mandelstam invariants used in the paper.
+Program symbols `mh`, `ml`, `lam0`, `lam1`, `lam2`, `c4`, `cd`, and `c6` mean $M$, $m_L$, $\lambda_0$, $\lambda_1/M$, $\lambda_2$, $C_{4,G}^{(0)}$, $C_{D,G}^{(0)}$, and $C_{6,G}^{(0)}$. Also, `L` means $\ln(M^2/\mu^2)$ and `s`, `t`, `u` are the all-incoming Mandelstam invariants used in the paper.
 
 ``X`DiscB[s, ml, ml]`` is Package-X's dimensionless abbreviation for the part of the scalar bubble containing the branch cut. It is neither the full bubble integral nor just its imaginary part or discontinuity. The first argument is a momentum invariant; the last two arguments are **masses, not squared masses**. With the paper's integral normalization and common MSbar convention,
 

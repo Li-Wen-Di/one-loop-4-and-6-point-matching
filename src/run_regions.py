@@ -102,7 +102,7 @@ def make_records(data):
 
 
 def run_form_expansion(records):
-    lines=['Off Statistics;', 'Symbols mh,ml,lam0,lam1,lam2,c4,cd,c6,dh,dm,ds0,ds1,z,a,b,c,n;',
+    lines=['Off Statistics;', 'Symbols mh,ml,lam0,lam1,lam2,kaph,lamh,c4,cd,c6,dh,dm,ds0,ds1,z,a,b,c,n;',
            'Vectors K1,K2,K3,q1;', 'CFunctions Prop,SoftProp;']
     for r in records: lines.append(f'Local {r["key"]}={r["input"]};')
     lines += ['id Prop(a?,b?,c?,n?)=a^n-z*n*b*a^(n+1)+z^2*(-n*c*a^(n+1)+n*(n+1)/2*b^2*a^(n+2));',
@@ -182,7 +182,7 @@ def opiter_input(expr):
 
 def run_opiter(records):
     lines=[f'#: IncDir {OPITER}','#include- opiter.frm','Off Statistics;',
-           'Symbols mh,ml,lam0,lam1,lam2,c4,cd,c6,dh,dm,ds0,ds1;', 'Vectors K1,K2,K3,R1;']
+           'Symbols mh,ml,lam0,lam1,lam2,kaph,lamh,c4,cd,c6,dh,dm,ds0,ds1;', 'Vectors K1,K2,K3,R1;']
     for r in records:
         expr=s.Integer(0) if r['scaleless'] else parse_scalar(r['expanded'])
         ext='ext(R1)' if r.get('P') else 'ext()'
@@ -244,7 +244,7 @@ def main():
     manifest=dict(status='GENERATED',source_sha256=hashlib.sha256(source.read_bytes()).hexdigest(),records=records)
     (DEST/'regions.json').write_text(json.dumps(manifest,indent=2)+'\n')
     audit['regions_sha256']=hashlib.sha256((DEST/'regions.json').read_bytes()).hexdigest()
-    audit['tensor_input_roundtrip']='PASS: all 124 tensor inputs contract back to the original scalar-product numerators before calling OPITeR.'
+    audit['tensor_input_roundtrip']='PASS: all tensor inputs contract back to the original scalar-product numerators before calling OPITeR.'
     (DEST/'regions-validation.json').write_text(json.dumps(audit,indent=2)+'\n')
     print('OPITER_HANDOFF_COMPLETE',len(records),flush=True)
 
