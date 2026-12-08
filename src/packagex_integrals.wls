@@ -1,16 +1,31 @@
-Get[FileNameJoin[{Environment["APPENDIXA_RUNTIME"],"vendor","PackageX","X","Kernel","init.m"}]];
-args=Rest[$ScriptCommandLine];
-requests=Import[args[[1]],"RawJSON"];
-results=Table[
-  kind=req["kind"]; r=req["r"]; u=req["u"];
-  props=If[kind=="hard",
-    Join[If[req["a"]>0,{{q,mh,req["a"]}},{}],If[req["b"]>0,{{q,0,req["b"]}},{}]],
-    Join[If[req["a"]>0,{{q,ml,req["a"]}},{}],If[req["b"]>0,{{q+P,ml,req["b"]}},{}]]];
-  numerator=LDot[q,q]^r LDot[q,P]^u;
-  value=Check[LoopRefine[Apply[LoopIntegrate,Join[{numerator,q},props]],Analytic->True]/.LDot[P,P]->PP,$Failed];
-  If[value===$Failed || !FreeQ[value,LoopIntegrate|LoopRefine|Indeterminate|ComplexInfinity],
-     Print["PACKAGE_X_FAILURE ",req];Exit[1]];
+file = FileNameJoin[{Environment["APPENDIXA_RUNTIME"], "packages", "PackageX", "X", "Kernel", "init.m"}];
+Get[file];
+args = Rest[$ScriptCommandLine];
+exactIntegralQ[value_] := value =!= $Failed &&
+    FreeQ[value, _Real|_LoopIntegrate|_LoopRefine|_PVA|_PVB|_PVC|_PVD|Indeterminate|ComplexInfinity];
+If[args === {"probe"},
+  value = Check[LoopRefine[LoopIntegrate[1,q,{q,mh,1}], Analytic -> True], $Failed];
+  If[!exactIntegralQ[value], Print["Package-X interface failure"]; Exit[1]];
+  Print["Mathematica ",$Version];
+  Print["Bundled Package-X: ",file];
+  Print["Package-X interface PASS"];
+  Exit[0]
+];
+If[Length[args] =!= 2, Print["Expected probe or input and output paths"]; Exit[1]];
+requests = Check[Import[args[[1]], "RawJSON"], $Failed];
+If[!ListQ[requests], Print["Invalid Package-X requests"]; Exit[1]];
+invariants = {LDot[P,P] -> PP, LDot[P,R] -> PR, LDot[R,R] -> R2Sq};
+results = Table[
+  weights = req["weights"];
+  families = If[req["kind"] == "hard", {{q,mh},{q,0}}, {{q,ml},{q+P,ml},{q+R,ml}}];
+  props = Select[MapThread[Append, {families, weights}], Last[#] > 0 &];
+  numerator = LDot[q,q]^req["q2"] LDot[q,P]^req["qp"] LDot[q,R]^req["qr"];
+  pv = Apply[LoopIntegrate, Join[{numerator,q},props]];
+  value = Check[LoopRefine[If[Length[families] == 3 && Last[weights] != 0,
+                             pv /. invariants, pv], Analytic -> True] /. invariants, $Failed];
+  If[!exactIntegralQ[value],
+     Print["PACKAGE_X_FAILURE ",req]; Exit[1]];
   Print["PACKAGE_X_DONE ",req["key"]];
-  <|"key"->req["key"],"result"->ToString[value,InputForm]|>,
+  <|"key" -> req["key"], "result" -> ToString[value,InputForm]|>,
   {req,requests}];
-Export[args[[2]],results,"RawJSON"];
+If[Check[Export[args[[2]],results,"RawJSON"], $Failed] === $Failed, Exit[1]];

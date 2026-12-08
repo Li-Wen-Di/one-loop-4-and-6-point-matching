@@ -1,7 +1,5 @@
-from pathlib import Path
 import json,itertools,collections
 from fractions import Fraction
-from runtime_paths import BASE as base
 def graph(d):
  ext=collections.Counter(p['vertex_index'] for k in ['incoming_propagators','outgoing_propagators'] for p in d[k])
  edges=[(p['birth_index'],p['death_index'],p['field']) for p in (d['remnant_propagators'] or [])]
@@ -32,6 +30,8 @@ def contract(nodes,edges,ext,indices):
  for v in nodes:ex[get(v)]+=ext[v]
  return ns,rem,ex
 def main():
+    from runtime_paths import BASE as base
+
     allres={}
     for model in ['TwoScalarUV_UFO','ScalarGreenEFT_UFO']:
      ds=json.loads((base/'results'/model/'diagrams.json').read_text())['FeynmanDiagrams']; groups={};excluded=[]

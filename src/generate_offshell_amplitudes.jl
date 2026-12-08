@@ -10,6 +10,8 @@ using FeAmGen
 using SHA
 const FG = FeAmGen
 const base = ENV["APPENDIXA_RUNTIME"]
+const nlegs = parse(Int, get(ENV, "APPENDIXA_CHANNEL", "4"))
+const lastmomentum = join(vcat("K1", "K2", ["-K$i" for i in 3:nlegs-1]), "+") |> s -> replace(s, "+-" => "-")
 json(x::Nothing) = "null"
 json(x::Bool) = x ? "true" : "false"
 json(x::Number) = string(x)
@@ -103,9 +105,9 @@ for file in ["validation.json","soft-validation.json"]
     rm(joinpath(base,"results","offshell-amplitudes",file);force=true)
 end
 output = Dict("schema"=>1,"feamgen_version"=>string(pkgversion(FG)),
-    "scope"=>"Project scalar singlet UFO models, connected one-loop four-point 1LPI amplitudes; no counterterms or integration",
+    "scope"=>"Project scalar singlet UFO models, connected one-loop $nlegs-point 1LPI amplitudes; no counterterms or integration",
     "convention"=>"iM = integral d^d q/(2pi)^d of weighted numerator times product 1/(r^2-m^2+i0); common dimensional scale factors external",
-    "momentum_conservation"=>"K4=K1+K2-K3; p=(K1,K2,-K3,-K4)",
+    "momentum_conservation"=>"K$nlegs=$lastmomentum; K1,K2 incoming, Ki outgoing for i≥3",
     "feamgen_source_sha256"=>Dict(f=>digest(joinpath(dirname(pathof(FG)),f)) for f in ["FeynmanDiagram.jl","Kin.jl","Universe.jl"]),
     "kinematic_relations"=>String[],
     "models"=>[export_model(n) for n in ["TwoScalarUV_UFO","ScalarGreenEFT_UFO"]])

@@ -1,34 +1,44 @@
 """Translate OPITeR output into direct weighted Package-X integrals.
 
-No IBP, scalar master reduction, or independently coded integration is used.
-Only interface reconstruction, phase/measure conversion and Laurent assembly.
+Package-X supplies the Laurent coefficients. This driver maps the reduced
+numerators and propagator powers to its one-loop integral interface.
 """
 import json, hashlib, subprocess, os
 import sympy as s
 from sympy.parsing.mathematica import parse_mathematica
-from contract_offshell_amplitudes import BASE, SOURCE, GRAM, parse_scalar
-from run_regions import DEST, mh, ml, dh, dm, ds0, ds1, Q2, U, PP, D
+from contract_offshell_amplitudes import BASE, SOURCE, parse_scalar
+from run_regions import DEST, mh, dh, dm, ds0, ds1, ds2, Q2, U, V, D
 
 eps,mu,L=s.symbols('eps mu L')
 
 
-def split_scalar(r):
-    hard=r['region']=='Hard';basis=[Q2,U,dh,dm] if hard else [Q2,U,ds0,ds1]
-    result=[];reconstructed=0
-    for term in s.expand(parse_scalar(r['tensor_reduced'])).as_ordered_terms():
-        if term==0:continue
-        powers=term.as_powers_dict(); rr,uu,a,b=[powers.get(x,0) for x in basis]
-        assert all(int(n)==n and n>=0 for n in [rr,uu,a,b])
-        assert not hard or uu==0
-        mon=s.prod(x**n for x,n in zip(basis,[rr,uu,a,b]))
-        coeff=s.cancel(term/mon)
-        assert not any(coeff.has(x) for x in basis)
-        assert s.denom(coeff).subs(D,4)!=0, 'Need higher epsilon order from scalar integral'
-        key=('H' if hard else 'S')+f'a{a}b{b}r{rr}u{uu}'
-        result.append(dict(key=key,kind='hard' if hard else 'soft',a=int(a),b=int(b),r=int(rr),u=int(uu),coefficient=str(coeff)))
-        reconstructed+=coeff*mon
-    assert s.cancel(reconstructed-parse_scalar(r['tensor_reduced']))==0
-    return result
+def split_scalar(record):
+    hard = record['region'] == 'Hard'
+    denominators = [dh, dm] if hard else [ds0, ds1, ds2]
+    basis = [Q2, U, V, *denominators]
+    routes = len(record.get('routes', []))
+    parts = []
+    reconstructed = 0
+    reduced = s.expand(parse_scalar(record['tensor_reduced']))
+    for term in reduced.as_ordered_terms():
+        if term == 0:
+            continue
+        powers = term.as_powers_dict()
+        exponents = [powers.get(symbol, 0) for symbol in basis]
+        assert all(int(n) == n and n >= 0 for n in exponents)
+        q2, qp, qr, *weights = map(int, exponents)
+        assert (routes >= 1 or qp == 0) and (routes == 2 or qr == 0)
+        monomial = s.prod(symbol**n for symbol, n in zip(basis, exponents))
+        coefficient = s.cancel(term/monomial)
+        assert not coefficient.has(*basis)
+        assert s.denom(coefficient).subs(D,4) != 0, 'Need higher epsilon order from scalar integral'
+        kind = 'hard' if hard else 'soft'
+        key = kind + str(routes) + '_' + '_'.join(map(str, exponents))
+        parts.append(dict(key=key, kind=kind, weights=weights, q2=q2, qp=qp, qr=qr,
+                          coefficient=str(coefficient)))
+        reconstructed += coefficient*monomial
+    assert s.cancel(reconstructed-reduced) == 0
+    return parts
 
 
 def main():
@@ -61,10 +71,16 @@ def main():
             c0=s.cancel(coeff.subs(D,4));c1=s.cancel(-2*s.diff(coeff,D).subs(D,4))
             ip,iff=scalar[term['key']]
             pole+=c0*ip;finite+=c0*iff+c1*ip
-        if r.get('PP'):
-            pole=pole.subs(PP,parse_scalar(r['PP']));finite=finite.subs(PP,parse_scalar(r['PP']))
+        invariants={s.Symbol(k):parse_scalar(v) for k,v in r['invariants'].items()}
+        pole=pole.subs(invariants,simultaneous=True)
+        finite=finite.subs(invariants,simultaneous=True)
+        # The three equal-mass triangle invariants may be permuted.
+        finite=finite.replace(lambda expr: expr.func == s.Function('ScalarC0') and
+                              len(expr.args) == 6 and len(set(expr.args[3:])) == 1,
+                              lambda expr: expr.func(*sorted(expr.args[:3],key=s.default_sort_key),
+                                                     *expr.args[3:]))
         output.append(dict(model=r['model'],diagram_id=r['diagram_id'],key=r['key'],region=r['region'],
-                           scaleless=r['scaleless'],pole=str(s.factor(pole)),finite=str(s.factor(finite)),
+                           scaleless=r['scaleless'],partition=r.get('partition'),pole=str(s.factor(pole)),finite=str(s.factor(finite)),
                            scalar_terms=parts[r['key']]))
     manifest=dict(status='INTEGRATED',regions_sha256=hashlib.sha256(source.read_bytes()).hexdigest(),
                   packagex_results_sha256=hashlib.sha256(resultpath.read_bytes()).hexdigest(),

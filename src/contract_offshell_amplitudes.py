@@ -4,6 +4,7 @@ Exports both the complete UFO expression and its single dimension-six-insertion
 projection. Denominators are separate records so repeated powers and heavy
 tree propagators remain available for subsequent region expansions.
 """
+from functools import lru_cache
 from pathlib import Path
 import hashlib
 import json
@@ -14,25 +15,33 @@ import sympy as s
 
 from runtime_paths import BASE, SOURCE
 OUT = BASE / 'results/offshell-amplitudes'
-VECTORS = ['K1', 'K2', 'K3', 'q1']
-GRAM = {(i, j): s.Symbol(f'G{i+1}{j+1}') for i in range(4) for j in range(i, 4)}
+NLEGS = int(os.environ.get('APPENDIXA_CHANNEL', '4'))
+EXTERNAL = [f'K{i}' for i in range(1, NLEGS)]
+LAST = f'K{NLEGS}'
+VECTORS = EXTERNAL + ['q1']
+GRAM = {(i, j): s.Symbol(f'G{i+1}{j+1}')
+        for i in range(NLEGS) for j in range(i, NLEGS)}
+DOT_PATTERN = re.compile(r'(K\d+|q1)\.(K\d+|q1)')
+LAST_REPLACEMENT = '+'.join(EXTERNAL[:2]) + ''.join('-' + name for name in EXTERNAL[2:])
 mh, ml, c4, cd, c6 = s.symbols('mh ml c4 cd c6')
 
 
+@lru_cache(maxsize=8192)
 def parse_scalar(text):
     return s.sympify(text.replace('^', '**'), locals={'im': s.I}, rational=True)
 
 
+@lru_cache(maxsize=1024)
 def linear(text):
-    names = {n: s.Symbol(n) for n in VECTORS + ['K4']}
-    expr = s.expand(s.sympify(text, locals=names).subs(names['K4'], names['K1'] + names['K2'] - names['K3']))
+    names = {n: s.Symbol(n) for n in VECTORS + [LAST]}
+    expr = s.expand(s.sympify(text, locals=names).subs(names[LAST], s.sympify(LAST_REPLACEMENT, locals=names)))
     result = tuple(expr.coeff(names[n]) for n in VECTORS)
     assert s.expand(expr-sum(c*names[n] for c, n in zip(result, VECTORS))) == 0
     return result
 
 
 def dot(a, b):
-    return s.expand(sum(a[i]*b[j]*GRAM[min(i,j), max(i,j)] for i in range(4) for j in range(4)))
+    return s.expand(sum(a[i]*b[j]*GRAM[min(i,j), max(i,j)] for i in range(NLEGS) for j in range(NLEGS)))
 
 
 def parse_form(text):
@@ -40,8 +49,8 @@ def parse_form(text):
     def pair(match):
         a, b = sorted([VECTORS.index(match[1]), VECTORS.index(match[2])])
         return str(GRAM[a, b])
-    text = re.sub(r'(K[1-3]|q1)\.(K[1-3]|q1)', pair, text)
-    assert not re.search(r'FV\(|muv|K4|Den\(', text), text
+    text = DOT_PATTERN.sub(pair, text)
+    assert not re.search(rf'FV\(|muv|{LAST}|Den\(', text), text
     return s.sympify(text.replace('^', '**'), locals={'i_': s.I}, rational=True)
 
 
@@ -59,7 +68,7 @@ def main():
     names = sorted({name.replace('_', '') for model in data['models']
                     for name in model['couplings']})
     script = ['Off Statistics;', 'Symbols ' + ','.join(names) + ';',
-              'Vectors K1,K2,K3,K4,q1,v;', 'Indices mu;',
+              'Vectors ' + ','.join(EXTERNAL + [LAST, 'q1', 'v']) + ';', 'Indices mu;',
               'AutoDeclare Index muv;', 'CFunctions FV;']
     keyed = []
     for mi, model in enumerate(data['models']):
@@ -69,7 +78,7 @@ def main():
             numerator = re.sub(r'\bgc_(\d+)\b', r'gc\1', numerator)
             script.append(f'Local {key} = {numerator};')
             keyed.append((key, model, d))
-    script += ['id FV(v?,mu?)=v(mu);', '.sort', 'id K4=K1+K2-K3;', '.sort']
+    script += ['id FV(v?,mu?)=v(mu);', '.sort', f'id {LAST}={LAST_REPLACEMENT};', '.sort']
     for key, _, _ in keyed:
         script.append(f'#write <contracted.txt> "{key} = %E;", {key}')
     script += ['.end']
@@ -106,7 +115,7 @@ def main():
     # is a scalar propagator WITHOUT i. Retain +i0 when integrating.
     lines = ['* iM = integral_q of the following integrands; scale factors external.',
              'Symbols mh,ml,lam0,lam1,lam2,kaph,lamh,c4,cd,c6;',
-             'Vectors K1,K2,K3,q1;', 'CFunctions D;']
+             'Vectors ' + ','.join(VECTORS) + ';', 'CFunctions D;']
     for key, _, d in keyed:
         factors = []
         for p in d['propagators']:

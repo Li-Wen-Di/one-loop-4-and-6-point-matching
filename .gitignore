@@ -1,6 +1,5 @@
-config.toml
-work/*
-!work/.gitkeep
+config.local.toml
+work/
 __pycache__/
 *.pyc
 .venv/

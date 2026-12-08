@@ -1,0 +1,15 @@
+# Start the scripts with Julia (tested with 1.10.12).
+# The environment check prepares the Julia packages, including FeAmGen 1.1.5.
+# Select a Python environment with SymPy already installed.
+# Empty paths use FORM, QGRAF, WOLFRAMSCRIPT, or APPENDIXA_PYTHON, then PATH.
+[executables]
+form = ""
+qgraf = ""
+wolframscript = ""
+python = ""
+
+# Example paths. Replace the corresponding values above with your own paths.
+# form = "/path/to/form"
+# qgraf = "/path/to/qgraf"
+# wolframscript = "/Applications/Wolfram.app/Contents/MacOS/wolframscript"
+# python = "/path/to/.venv/bin/python"

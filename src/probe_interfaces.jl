@@ -1,18 +1,18 @@
 ENV["QGRAF"]=joinpath(ENV["APPENDIXA_RUNTIME"],"qgraf-feamgen")
 using FeAmGen
-using SHA
+using Pkg
 const FG=FeAmGen
 const base=ENV["APPENDIXA_RUNTIME"]
 const root=ENV["APPENDIXA_ROOT"]
-expected=realpath(joinpath(root,"vendor","FeAmGen","src","FeAmGen.jl"))
-@assert realpath(pathof(FG))==expected "A global FeAmGen installation was loaded"
+@assert pkgversion(FG)==VersionNumber(ARGS[2]) "Unexpected FeAmGen version"
+@assert bytes2hex(Pkg.GitTools.tree_hash(pkgdir(FG)))==ARGS[3] "FeAmGen source differs from the registered tree"
 println("FeAmGen ",pkgversion(FG)," at ",pathof(FG))
-@assert realpath(FG.art_dir())==realpath(joinpath(root,"vendor","FeAmGen","resources"))
-println("Bundled FeAmGen resources: ",FG.art_dir())
+@assert isdir(FG.art_dir()) "FeAmGen resources are missing"
+println("FeAmGen resources: ",FG.art_dir())
 selected=strip(read(`$(ARGS[1]) -c "import sys; print(sys.executable)"`,String))
 actual=FG.PyCall.pyimport("sys").executable
 println("PyCall Python: ",actual)
-@assert abspath(actual)==abspath(selected) "PyCall uses another Python interpreter. Run setup.jl with the selected Python."
+@assert abspath(actual)==abspath(selected) "PyCall uses another Python interpreter. Recheck the configured Python."
 println("PyCall SymPy: ",FG.PyCall.pyimport("sympy").__version__)
 probe=joinpath(base,"probe");mkpath(probe)
 card=Dict{Any,Any}("model_name"=>"TwoScalarUV_UFO","unitary_gauge"=>false,"DropTadpole"=>false,
@@ -27,9 +27,9 @@ raw=FG.YAML.load_file(joinpath(probe,"qgraf_out.dat"))
 println(read(joinpath(probe,"appendixa-qgraf.stdout"),String))
 println("QGRAF interface PASS (", length(raw["FeynmanDiagrams"]), " raw UV diagrams)")
 form=joinpath(probe,"probe.frm")
-write(form,"#: IncDir "*joinpath(base,"vendor","OPITeR","opiter")*"\n#include- opiter.frm\nOff Statistics;\nLocal probe=1;\nPrint;\n.end\n")
+write(form,"#: IncDir "*joinpath(base,"packages","opiter")*"\n#include- opiter.frm\nOff Statistics;\nLocal probe=1;\nPrint;\n.end\n")
 run(Cmd(`$(ENV["FORM"]) -q $form`;dir=probe))
 println("FORM and bundled OPITeR interface PASS")
 run(`$(ENV["FORM"]) -v`)
-run(`$(ENV["WOLFRAMSCRIPT"]) -file $(joinpath(root,"src","probe_packagex.wls"))`)
+run(`$(ENV["WOLFRAMSCRIPT"]) -file $(joinpath(root,"src","packagex_integrals.wls")) probe`)
 println("Bundled interfaces PASS")

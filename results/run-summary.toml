@@ -1,0 +1,15 @@
+status = "PASS"
+run_id = "20261208T111744-5604"
+
+[[channels]]
+status = "PASS"
+run_id = "20261208T111744-5604-4pt"
+soft_pole_residual = 0
+soft_finite_residual = 0
+external_legs = 4
+[[channels]]
+status = "PASS"
+run_id = "20261208T111744-5604-6pt"
+soft_pole_residual = 0
+soft_finite_residual = 0
+external_legs = 6
